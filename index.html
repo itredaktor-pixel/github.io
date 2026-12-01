@@ -428,44 +428,43 @@ ul.tasks{list-style:none;margin:0;padding:0;flex:1}
   .frame.top,.frame.bottom{height:max(170px,42.4vw)}
   .timer-row{gap:14px}
   .tcell{min-width:48px}
-  .dash-girl{flex-direction:column;align-items:center;margin:8px auto 0}
+  /* mobile: speech bubble on the LEFT of the girl, tail points right */
+  .dash-girl{flex-direction:row;align-items:center;justify-content:center;gap:12px;max-width:520px;width:100%;margin:8px auto 0}
   .bubble{
-    flex:initial;
+    flex:1 1 auto;
+    min-width:0;
     width:auto;
-    max-width:min(100%,360px);
-    margin:0 0 6px;
-    padding:8px 14px 9px;
-    font-size:clamp(15px,3.8vw,16.5px);
-    line-height:1.2;
-    border-radius:16px;
+    max-width:none;
+    margin:0;
+    padding:10px 14px 11px;
+    font-size:clamp(20px,2.2vw,24px); /* same size as «Сказка только начинается…» */
+    line-height:1.18;
+    border-radius:18px;
     box-shadow:0 6px 18px rgba(120,86,40,.12);
   }
   .bubble::after{
-    left:50%;
-    margin-left:-8px;
-    bottom:-8px;
+    left:auto;
+    right:-8px;
+    top:40%;
+    bottom:auto;
+    margin:-8px 0 0;
     width:15px;
     height:15px;
+    transform:rotate(-45deg);
   }
-  .girl-hero{width:min(190px,58%)}
+  .girl-hero{flex:0 0 auto;width:min(180px,44%);align-self:center}
   .polas{grid-template-columns:1fr;max-width:320px;margin:24px auto 0}
   .final-card{padding:24px 18px 20px}
 }
 @media(max-width:420px){
-  .bubble{
-    padding:7px 12px 8px;
-    font-size:14.5px;
-    line-height:1.18;
-    border-radius:14px;
-    margin-bottom:5px;
-  }
-  .bubble::after{
-    bottom:-7px;
-    width:13px;
-    height:13px;
-    margin-left:-7px;
-  }
-  .girl-hero{width:min(165px,54%)}
+  .dash-girl{gap:10px}
+  .bubble{padding:9px 12px 10px;font-size:20px;line-height:1.16;border-radius:16px}
+  .bubble::after{right:-7px;margin-top:-7px;width:13px;height:13px}
+  .girl-hero{width:min(160px,42%)}
+}
+@media(max-width:350px){
+  .bubble{font-size:18px}
+  .girl-hero{width:40%}
 }
 @media print{
   #snow,.frame,.corner,.tools,.addbox,.btn{display:none!important}
@@ -1175,5 +1174,5 @@ render();
 updateBubbleForProgress(Object.values(state.checked).filter(Boolean).length, getAllTasks().length);
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6327dd14eb80895',t:'MTc5NjEzMjI5OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6327dd14eb80895',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
