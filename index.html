@@ -337,8 +337,13 @@ ul.tasks{list-style:none;margin:0;padding:0;flex:1}
 /* ---- add task & bottom tools ---- */
 .addbox{max-width:860px;margin:26px auto 0;background:rgba(255,255,255,.55);border:1px dashed rgba(217,154,38,.55);border-radius:20px;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;color:var(--ink)}
 .addbox .lbl{font-weight:700;font-size:18px}
-.addbox input{font:inherit;font-size:17px;padding:9px 14px;border:1px solid #d99a26;border-radius:12px;background:#fff;flex:1 1 240px;min-width:200px;color:var(--ink);outline:none}
+.add-field{position:relative;flex:1 1 240px;min-width:200px;display:flex;align-items:center}
+.addbox input{font:inherit;font-size:17px;padding:9px 40px 9px 14px;border:1px solid #d99a26;border-radius:12px;background:#fff;flex:1 1 auto;width:100%;min-width:0;color:var(--ink);outline:none}
 .addbox input:focus{box-shadow:0 0 0 3px rgba(217,154,38,.35)}
+.add-icon{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:20px;line-height:1;pointer-events:none;opacity:.48;transition:opacity .2s}
+.add-icon.active{opacity:1}
+.add-icon.pop{animation:icpop .32s ease}
+@keyframes icpop{0%{transform:translateY(-50%) scale(.75)}55%{transform:translateY(-50%) scale(1.22)}100%{transform:translateY(-50%) scale(1)}}
 .addbox select{font:inherit;font-size:16.5px;padding:9px 12px;border:1px solid #d99a26;border-radius:12px;background:#fff;color:var(--ink)}
 .tools{display:flex;gap:12px;justify-content:center;margin:18px 0 30px}
 
@@ -544,7 +549,10 @@ ul.tasks{list-style:none;margin:0;padding:0;flex:1}
 
     <form class="addbox" id="addForm">
       <span class="lbl">✎ Добавить своё дело:</span>
-      <input id="addInput" maxlength="70" placeholder="Например: купить гирлянду на окно…">
+      <div class="add-field" title="Иконка подбирается автоматически по смыслу">
+        <input id="addInput" maxlength="70" placeholder="Например: купить гирлянду на окно…">
+        <span class="add-icon" id="addIconPreview" aria-hidden="true">🏡</span>
+      </div>
       <select id="addCat">
         <option value="home">Дом и уют</option>
         <option value="plans">Дела и планы</option>
@@ -634,7 +642,103 @@ const CATS = {
     ]
   }
 };
-const CUSTOM_ICON = '❄️'; // new custom tasks get a snowflake icon
+const CAT_FALLBACK_ICON = { home: '🏡', plans: '🌟', self: '❄️' };
+const ICON_RULES = [
+  ['🎆', /(?:^|[^а-яa-z0-9])(фейерверк|салют|бенгальск|хлопушк|петард|firework)/],
+  ['✨', /(?:^|[^а-яa-z0-9])(гирлянд|огоньк|огонек|иллюминац|мишур|серпантин|конфетти|блестк|дождик|garland|lights)/],
+  ['💡', /(?:^|[^а-яa-z0-9])(ламп|светодиод|подсвет|фонар|светильн|торшер|ночник|электр)/],
+  ['🕯️', /(?:^|[^а-яa-z0-9])(свеч|подсвечник|камин|аромас|диффузор|благовон|романтик|candle)/],
+
+  ['🍊', /(?:^|[^а-яa-z0-9])(мандарин|апельсин|цитрус|грейпфрут|лимон|хурм|tangerine|orange)/],
+  ['🥂', /(?:^|[^а-яa-z0-9])(шампанск|игрист|просекко|глинтвейн|коктейл|бокал|курант|тост|пунш|сидр|апероль|напитк|вино(?![а-я])|вина(?![а-я])|вином|champagne|wine)/],
+  ['🥗', /(?:^|[^а-яa-z0-9])(салат|оливье|селедк|сельдь|мимоз|винегрет|цезар|под шубой|овощ|зелен[ьи]|salad)/],
+  ['🍰', /(?:^|[^а-яa-z0-9])(торт|пирог|пирожн|чизкейк|капкейк|тирамису|штрудел|кекс|шарлотк|штоллен|наполеон|медовик|cake)/],
+  ['🍪', /(?:^|[^а-яa-z0-9])(печен|пряник|прянич|имбирн|выпеч|испеч|тест[оае](?![а-я])|булоч|вафл|круассан|cookie|baking)/],
+  ['☕', /(?:^|[^а-яa-z0-9])(какао|кофе|кофей|чай(?![а-я])|чаю(?![а-я])|чаем(?![а-я])|чаепити|капучино|латте|эспрессо|кружк|чашк|термос|горяч[а-я]* шоколад|coffee|tea|cocoa)/],
+  ['🍫', /(?:^|[^а-яa-z0-9])(шоколад|конфет|сладост|сладк|карамел|зефир|мармелад|леденц|chocolat|candy)/],
+  ['🍕', /(?:^|[^а-яa-z0-9])(пицц|pizza)/],
+  ['🍣', /(?:^|[^а-яa-z0-9])(суши|ролл|sushi)/],
+  ['🍽️', /(?:^|[^а-яa-z0-9])(меню|ужин|обед|завтрак|застоль|блюд|рецепт|запеч|запек|духовк|икр[ауые]|закуск|холодец|бутерброд|тарталет|утк[ауие]|гус[яью]|индейк|мяс[оа]|рыб[ауы]|накрыт[а-я]* стол|праздничн[а-я]* стол|dinner)/],
+
+  ['📸', /(?:^|[^а-яa-z0-9])(фото|сфотк|фотк|снимок|снимк|кадр|камер|полароид|инстакс|photo)/],
+  ['🎬', /(?:^|[^а-яa-z0-9])(фильм|кино|сериал|мульт|поттер|ирони[юя] судьб|один дома|movie|cinema)/],
+  ['🎵', /(?:^|[^а-яa-z0-9])(музык|песн|песен|плейлист|караоке|концерт|винил|подкаст|радио|джингл|слушат|music|playlist)/],
+  ['📖', /(?:^|[^а-яa-z0-9])(книг|книж|почита|читат|чтен|сказк|стих|библиотек|рассказ|роман(?![а-я])|book|read)/],
+  ['🎭', /(?:^|[^а-яa-z0-9])(театр|балет|щелкунчик|опер[ауе]|выставк|музе[йя]|цирк|мюзикл|theatre)/],
+  ['⛸️', /(?:^|[^а-яa-z0-9])(каток|катк|коньк|skating)/],
+  ['⛷️', /(?:^|[^а-яa-z0-9])(лыж|сноуборд|тюбинг|ватрушк|горнолыж|ski)/],
+  ['⛄', /(?:^|[^а-яa-z0-9])(снеговик|снежк|санк|горк[ауие]|snowman)/],
+  ['🎲', /(?:^|[^а-яa-z0-9])(настол|игр[ауые]|поигра|пазл|квиз|лото(?![а-я])|шахмат|монополи|game)/],
+
+  ['💌', /(?:^|[^а-яa-z0-9])(открытк|открыток|письм|поздрави|поздравля|поздравлен|конверт|подписат|postcard|letter)/],
+  ['📞', /(?:^|[^а-яa-z0-9])(позвон|звонок|звон|созвон|поболта|call)/],
+  ['💐', /(?:^|[^а-яa-z0-9])(цветы|цветок|цветоч|букет|пуансет|полит[а-я]* цвет|растен|flower)/],
+  ['🎁', /(?:^|[^а-яa-z0-9])(подар|сюрприз|презент|упакова|упаков|оберточ|бантик|тайный санта|дед[а-я]* мороз|снегуроч|gift|present)/],
+  ['✈️', /(?:^|[^а-яa-z0-9])(самолет|авиа|перелет|аэропорт|рейс|полет|виз[ауы]|загран|flight|plane)/],
+  ['🚆', /(?:^|[^а-яa-z0-9])(поезд(?![а-я])|поезд[ауе]|электрич|вокзал|сапсан|плацкарт|купе(?![а-я])|train)/],
+  ['🚗', /(?:^|[^а-яa-z0-9])(машин|автомоб|заправ|автомой|парковк|такси|рул[емяь]|шин[аы]|car)/],
+  ['🎫', /(?:^|[^а-яa-z0-9])(билет|абонемент|ticket)/],
+  ['🧳', /(?:^|[^а-яa-z0-9])(путешест|поездк|отпуск|чемодан|рюкзак|отел|гостиниц|бронь|забронир|тур(?![а-я])|дач[ауеи]|загород|коттедж|travel|trip)/],
+  ['🎄', /(?:^|[^а-яa-z0-9])(елк|елоч|ель(?![а-я])|сосн|пихт|хвой|венок|венк|шар[а-я]* на|звезд[а-я]* на|макушк|tree)/],
+  ['🔮', /(?:^|[^а-яa-z0-9])(гадан|погада|таро|гороскоп|астролог|предсказ|судьб|руны)/],
+  ['🪄', /(?:^|[^а-яa-z0-9])(желан|мечт|загада|волшеб|чуд[оае]|чудес|wish|magic)/],
+
+  ['🐾', /(?:^|[^а-яa-z0-9])(кот(?![а-я])|кота|коту|котом|коте|котик|кошк|котен|собак|пес(?![а-я])|пса|щен|питом|корм(?![а-я])|груминг|ветклиник|животн|хомяк|кролик|pet|cat|dog)/],
+  ['🐦', /(?:^|[^а-яa-z0-9])(птиц|птич|синич|кормушк|вороб|bird)/],
+  ['🧸', /(?:^|[^а-яa-z0-9])(ребен|дети|детям|детей|детск|малыш|сыну|сына|дочк|дочер|внук|внуч|утренник|игрушк|плюшев|kid|child)/],
+
+  ['👗', /(?:^|[^а-яa-z0-9])(плать|костюм|наряд|образ(?![а-я])|юбк|блуз|туфл|пижам|рубаш|смокинг|dress|outfit)/],
+  ['🧣', /(?:^|[^а-яa-z0-9])(шарф|шапк|вареж|перчат|свитер|джемпер|кардиган|плед|пуховик|пальт|угги|scarf|sweater)/],
+  ['🧦', /(?:^|[^а-яa-z0-9])(носк|носоч|тапоч|тапк|socks)/],
+  ['🧶', /(?:^|[^а-яa-z0-9])(вяза|связа|пряж|спиц|вышив|рукодел|шить(?![а-я])|сшить|knit)/],
+  ['💅', /(?:^|[^а-яa-z0-9])(маникюр|педикюр|ногт|ногте|шеллак|manicure)/],
+  ['💇', /(?:^|[^а-яa-z0-9])(парикмах|стриж|постри|волос|укладк|причес|окраши|брови|бров|ресниц|барбер|hair)/],
+  ['💄', /(?:^|[^а-яa-z0-9])(макияж|косметик|помад|духи|духов|парфюм|мейкап|makeup)/],
+  ['💆', /(?:^|[^а-яa-z0-9])(спа(?![а-я])|массаж|косметолог|маск[ауи]|скраб|пилинг|уход за соб|обертыван|себя в порядок|привести себя|spa|massage)/],
+  ['🛁', /(?:^|[^а-яa-z0-9])(бан[яюие]|бань|саун|ванн|хамам|джакузи|душ(?![а-я])|bath)/],
+
+  ['📱', /(?:^|[^а-яa-z0-9])(телефон|смартфон|айфон|галере|приложен|мессенджер|чат[ыа]?|телеграм|phone)/],
+  ['💻', /(?:^|[^а-яa-z0-9])(работ|проект|отчет|дедлайн|офис|резюме|презентац|документ|компьют|ноут|файл|бэкап|папк|почт[а-я]* ящик|work|laptop)/],
+  ['🧺', /(?:^|[^а-яa-z0-9])(стир|постир|глажк|белье|штор|скатерт|поглад[а-я]*\s+(?:одежд|бель|рубаш|скатерт|штор|плать)|laundry)/],
+  ['🧹', /(?:^|[^а-яa-z0-9])(уборк|убрат|убер|прибра|помыт|вымыт|мыть|пыль|пылесос|протер|протр|расхлам|разобра|разбер|хлам|выброс|выкин|порядок|порядк|генеральн|мусор|посуд|почист|clean)/],
+  ['🔧', /(?:^|[^а-яa-z0-9])(почин|ремонт|отремонт|батарей|инструмент|прикрут|fix|repair)/],
+
+  ['📦', /(?:^|[^а-яa-z0-9])(посыл|достав|курьер|почт|озон|ozon|вайлдбер|wildberries|вб(?![а-я])|пвз|сдэк|забрать заказ|parcel|delivery)/],
+  ['💳', /(?:^|[^а-яa-z0-9])(деньг|денег|бюджет|оплат|заплат|счет[ау]?|налог|штраф|долг|кредит|зарплат|преми|банк|карточ|кешбэк|подписк|квитанц|коммунал|жкх|страхов|финанс|money|pay)/],
+  ['🎓', /(?:^|[^а-яa-z0-9])(учеб|учит|экзамен|зачет|сесси|диплом|курс|урок|лекц|английск|иностран|репетитор|study|exam)/],
+  ['🩺', /(?:^|[^а-яa-z0-9])(врач|доктор|стоматолог|зуб|анализ|больниц|поликлиник|аптек|лекарств|витамин|здоров|чекап|терапевт|осмотр|doctor|health)/],
+  ['🧘', /(?:^|[^а-яa-z0-9])(йог|медитац|растяж|пилатес|осознан|дыхан|yoga|meditat)/],
+  ['🏃', /(?:^|[^а-яa-z0-9])(спорт|трениров|фитнес|спортзал|пробеж|бегать|зарядк|бассейн|плава|тренажер|sport|run|gym)/],
+  ['🛌', /(?:^|[^а-яa-z0-9])(сон(?![а-я])|сна(?![а-я])|выспа|поспа|отдых|отдох|повалят|ленит|релакс|тихий час|sleep|rest)/],
+
+  ['🥳', /(?:^|[^а-яa-z0-9])(вечерин|гост[иейя]|тусовк|корпоратив|танц|потанц|отметит|весел|шарик|party)/],
+  ['🎡', /(?:^|[^а-яa-z0-9])(ярмарк|карусел|фестивал|парк(?![а-я])|парке|площад|fair)/],
+  ['📝', /(?:^|[^а-яa-z0-9])(итог|план|цель|цел[ией]|список|списк|заметк|блокнот|ежедневник|планер|вишлист|wishlist|записат|дневник|расписан|list|plan)/],
+  ['🙏', /(?:^|[^а-яa-z0-9])(благодар|спасиб|поблагодар|извин|прост|благотворит|волонтер|пожертв|приют|помоч|помог|добр[а-я]* дел|thank)/],
+  ['❤️', /(?:^|[^а-яa-z0-9])(семь|близк|родн|мам[аеуы]|пап[аеуы]|родител|бабуш|дедуш|друз|друг(?![а-я])|подруг|муж(?![а-я])|мужу|жен[аеу]|любим|свидан|обня|обним|любов|love|family)/],
+  ['🛒', /(?:^|[^а-яa-z0-9])(продукт|супермаркет|ашан|вкусвилл|перекрест|пятероч|магнит|лент[ауе]|закуп[а-я]* ед|grocery)/],
+  ['🛍️', /(?:^|[^а-яa-z0-9])(купит|покуп|шопинг|магазин|закупит|закуп|shop|buy)/],
+  ['🎀', /(?:^|[^а-яa-z0-9])(украс|украш|декор|наряд|оформ|ленточ|decor)/],
+  ['🏡', /(?:^|[^а-яa-z0-9])(уют|интерьер|комнат|квартир|дом(?![а-я])|дома(?![а-я])|дому|домом|home|cozy)/],
+  ['🍳', /(?:^|[^а-яa-z0-9])(приготов|готов|свари|пожар|нарез|вкусняш|еду(?![а-я])|еда(?![а-я])|cook)/],
+  ['🎨', /(?:^|[^а-яa-z0-9])(рисова|картин|краск|поделк|своими рук|хэндмейд|мастер-класс|творчес|draw|craft)/],
+  ['❄️', /(?:^|[^а-яa-z0-9])(гуля|прогул|погуля|зим[ауые]|снег|снеж|мороз|сугроб|декабр|январ|нов[а-я]* год|воздух|snow|walk|winter)/]
+];
+
+function pickIconForTask(text, cat){
+  const raw = String(text || '').trim();
+  if (raw) {
+    try {
+      const em = raw.match(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u);
+      if (em) return em[0];
+    } catch(e){}
+    const s = raw.toLowerCase().replace(/ё/g, 'е');
+    for (const [icon, re] of ICON_RULES) {
+      if (re.test(s)) return icon;
+    }
+  }
+  return CAT_FALLBACK_ICON[cat] || '❄️';
+}
 
 const FINAL_TASKS = [
   ['Обнять близких', 'Сказать самые важные тёплые слова', '❤️'],
@@ -857,7 +961,8 @@ function render(){
     });
     customThis.forEach(c => {
       if (state.checked[c.id]) doneCat++;
-      ul.appendChild(buildTask(c.id, c.text, '', CUSTOM_ICON, cat.c, true));
+      const icon = c.icon || pickIconForTask(c.text, catKey);
+      ul.appendChild(buildTask(c.id, c.text, '', icon, cat.c, true));
     });
 
     h2.textContent = `${cat.title} `;
@@ -992,18 +1097,41 @@ function updateCountdown(){
 setInterval(updateCountdown, 1000);
 updateCountdown();
 
-// --- Add custom task (gets a snowflake icon) ---
+// --- Add custom task (auto-picks semantic icon) ---
+const addInputEl = document.getElementById('addInput');
+const addCatEl = document.getElementById('addCat');
+const addIconPreviewEl = document.getElementById('addIconPreview');
+let lastPreviewIcon = '';
+function updateAddPreview(){
+  const text = addInputEl.value.trim();
+  const icon = pickIconForTask(text, addCatEl.value);
+  addIconPreviewEl.classList.toggle('active', Boolean(text));
+  if (icon !== lastPreviewIcon) {
+    addIconPreviewEl.textContent = icon;
+    if (lastPreviewIcon && text) {
+      addIconPreviewEl.classList.remove('pop');
+      void addIconPreviewEl.offsetWidth;
+      addIconPreviewEl.classList.add('pop');
+    }
+    lastPreviewIcon = icon;
+  }
+}
+addInputEl.addEventListener('input', updateAddPreview);
+addCatEl.addEventListener('change', updateAddPreview);
+updateAddPreview();
+
 document.getElementById('addForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  const input = document.getElementById('addInput');
-  const cat = document.getElementById('addCat').value;
-  const text = input.value.trim();
+  const cat = addCatEl.value;
+  const text = addInputEl.value.trim();
   if (!text) return;
 
   const id = `c-${Date.now()}`;
-  state.custom.push({ id, text, cat });
+  const icon = pickIconForTask(text, cat);
+  state.custom.push({ id, text, cat, icon });
   save();
-  input.value = '';
+  addInputEl.value = '';
+  updateAddPreview();
   render();
   say(pick(MSG.added, lastMsg));
 });
@@ -1173,6 +1301,6 @@ drawSnow();
 render();
 updateBubbleForProgress(Object.values(state.checked).filter(Boolean).length, getAllTasks().length);
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6392220ad688c7d',t:'MTc5NjIwMTk0Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6392220ad688c7d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
